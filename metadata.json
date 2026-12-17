@@ -1,0 +1,6 @@
+{
+  "name": "VoxNote",
+  "description": "Minimalist dark notepad with floating bubble overlay and continuous live Gemini voice transcription.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
