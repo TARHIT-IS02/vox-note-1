@@ -508,6 +508,7 @@ class OverlayTranscriptionService :
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
             y = (metrics.heightPixels * 0.14f).roundToInt()
+            @Suppress("DEPRECATION")
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         notepadParams = params

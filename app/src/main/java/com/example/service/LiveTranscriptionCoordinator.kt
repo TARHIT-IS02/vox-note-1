@@ -199,6 +199,7 @@ class LiveTranscriptionCoordinator(
         return true
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun stopLiveTranscription() {
         if (!_state.value.isRecording) return
         performHapticFeedback()
