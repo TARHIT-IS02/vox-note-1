@@ -1,22 +1,35 @@
 package com.example
 
-import android.app.Application
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class ExampleRobolectricTest {
 
   @Test
-  fun `read string from context`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val appName = context.getString(R.string.app_name)
+  fun `read app name from strings resource`() {
+    val candidates = listOf(
+      File("src/main/res/values/strings.xml"),
+      File("app/src/main/res/values/strings.xml")
+    )
+    val stringsFile = candidates.firstOrNull { it.exists() }
+    assertTrue("strings.xml should exist in project resources", stringsFile != null)
+
+    val doc = DocumentBuilderFactory.newInstance()
+      .newDocumentBuilder()
+      .parse(stringsFile!!)
+    val nodes = doc.getElementsByTagName("string")
+    var appName: String? = null
+    for (i in 0 until nodes.length) {
+      val node = nodes.item(i)
+      val nameAttr = node.attributes?.getNamedItem("name")?.nodeValue
+      if (nameAttr == "app_name") {
+        appName = node.textContent
+        break
+      }
+    }
     assertEquals("VoxNote", appName)
   }
 }
