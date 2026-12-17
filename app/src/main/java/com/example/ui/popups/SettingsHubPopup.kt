@@ -423,7 +423,7 @@ fun AiModelAndQuotaPopup(
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textSecondary
             )
-            if (activeModel != GeminiModelOption.GEMINI_2_5_FLASH) {
+            if (activeModel != GeminiModelOption.GEMINI_4_HYDROGEN) {
                 TextButton(
                     onClick = onResetModelToDefault,
                     modifier = Modifier.testTag("reset_default_model_button")

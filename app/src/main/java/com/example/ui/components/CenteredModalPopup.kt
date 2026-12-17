@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,8 @@ fun CenteredModalPopup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = LocalVoxPalette.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val uniformPopupHeight = (screenHeightDp * 0.68f).dp.coerceIn(420.dp, 540.dp)
     var visible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -67,17 +70,17 @@ fun CenteredModalPopup(
 
     val backdropAlpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "modal_backdrop_alpha"
     )
     val cardScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.96f,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        targetValue = if (visible) 1f else 0.97f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "modal_card_scale"
     )
     val cardAlpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "modal_card_alpha"
     )
 
@@ -90,7 +93,6 @@ fun CenteredModalPopup(
             dismissOnClickOutside = true
         )
     ) {
-        // Remove the jarring native Android dialog dim flash; we animate our own smooth scrim.
         val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             dialogWindow?.setDimAmount(0f)
@@ -107,14 +109,14 @@ fun CenteredModalPopup(
                     indication = null,
                     onClick = onDismiss
                 )
-                .padding(horizontal = 20.dp, vertical = 28.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 460.dp)
-                    .heightIn(max = 640.dp)
+                    .height(uniformPopupHeight)
                     .graphicsLayer {
                         scaleX = cardScale
                         scaleY = cardScale
@@ -132,6 +134,7 @@ fun CenteredModalPopup(
             ) {
                 Column(
                     modifier = Modifier
+                        .fillMaxSize()
                         .border(1.dp, palette.border, RoundedCornerShape(22.dp))
                 ) {
                     Row(
@@ -180,6 +183,7 @@ fun CenteredModalPopup(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .weight(1f)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),

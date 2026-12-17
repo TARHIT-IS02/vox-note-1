@@ -74,7 +74,7 @@ class GeminiApiClient {
                     systemInstructionText = systemInstructionText,
                     promptText = promptText,
                     base64Audio = base64Audio,
-                    includeZeroThinkingBudget = includeThinkingBudget && modelOption != GeminiModelOption.GEMINI_2_5_PRO
+                    includeZeroThinkingBudget = includeThinkingBudget
                 )
 
                 val url = "$BASE_URL/models/${modelOption.modelId}:streamGenerateContent?alt=sse"
@@ -231,7 +231,7 @@ class GeminiApiClient {
             })
         }
 
-        val url = "$BASE_URL/models/${GeminiModelOption.GEMINI_2_5_PRO.modelId}:generateContent"
+        val url = "$BASE_URL/models/${GeminiModelOption.GEMINI_4_HYDROGEN.modelId}:generateContent"
         val request = Request.Builder()
             .url(url)
             .addHeader("x-goog-api-key", cleanedKey)
@@ -239,19 +239,38 @@ class GeminiApiClient {
             .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
-        httpClient.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw GeminiApiException(response.code, parseApiErrorMessage(response.code, raw))
+        var lastError: Throwable? = null
+        for (attempt in 0..MAX_RETRIES) {
+            try {
+                httpClient.newCall(request).execute().use { response ->
+                    val raw = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val err = GeminiApiException(response.code, parseApiErrorMessage(response.code, raw))
+                        val retryable = err.httpCode == 429 || err.httpCode == 500 || err.httpCode == 503 || err.httpCode == 504
+                        if (retryable && attempt < MAX_RETRIES) {
+                            lastError = err
+                        } else {
+                            throw err
+                        }
+                    } else {
+                        val json = JSONObject(raw)
+                        val outText = extractTextFromResponseJson(json)
+                        val usage = extractUsageMetadata(json)
+                        if (outText.isBlank()) {
+                            throw GeminiApiException(500, "Model returned empty refined output.")
+                        }
+                        return@withContext outText to usage
+                    }
+                }
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt >= MAX_RETRIES) {
+                    throw GeminiApiException(0, "Network error: ${e.localizedMessage ?: "connection lost"}")
+                }
             }
-            val json = JSONObject(raw)
-            val text = extractTextFromResponseJson(json)
-            val usage = extractUsageMetadata(json)
-            if (text.isBlank()) {
-                throw GeminiApiException(500, "Model returned empty refined output.")
-            }
-            text to usage
+            delay(RETRY_DELAYS_MS[attempt.coerceAtMost(RETRY_DELAYS_MS.lastIndex)])
         }
+        throw (lastError ?: GeminiApiException(500, "Refine request failed after retries."))
     }
 
     suspend fun runAdvancedHealthCheck(

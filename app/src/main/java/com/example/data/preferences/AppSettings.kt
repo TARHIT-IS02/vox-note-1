@@ -9,35 +9,27 @@ enum class GeminiModelOption(
     val supportsThinkingBudget: Boolean = false,
     val isDefault: Boolean = false
 ) {
-    GEMINI_2_5_FLASH(
-        modelId = "gemini-2.5-flash",
-        displayName = "Gemini 2.5 Flash",
-        description = "Recommended default for fast, accurate live voice transcription",
+    GEMINI_4_HYDROGEN(
+        modelId = "gemini-4-hydrogen",
+        displayName = "Gemini 4 Hydrogen",
+        description = "Default model for low-latency live voice transcription",
         defaultContextTokens = 1_048_576,
         defaultDailyQuotaTokens = 1_500_000L,
-        supportsThinkingBudget = true,
+        supportsThinkingBudget = false,
         isDefault = true
     ),
-    GEMINI_2_5_FLASH_LITE(
-        modelId = "gemini-2.5-flash-lite",
-        displayName = "Gemini 2.5 Flash-Lite",
-        description = "Ultra-lightweight rapid transcription with higher daily quota",
+    GEMINI_3_8_FLASH(
+        modelId = "gemini-3.8-flash",
+        displayName = "Gemini 3.8 Flash",
+        description = "Balanced multimodal speed and accuracy",
         defaultContextTokens = 1_048_576,
-        defaultDailyQuotaTokens = 2_000_000L,
-        supportsThinkingBudget = true
+        defaultDailyQuotaTokens = 1_500_000L,
+        supportsThinkingBudget = false
     ),
-    GEMINI_2_5_PRO(
-        modelId = "gemini-2.5-pro",
-        displayName = "Gemini 2.5 Pro",
-        description = "High-precision multilingual audio & smart note refinement",
-        defaultContextTokens = 1_048_576,
-        defaultDailyQuotaTokens = 1_000_000L,
-        supportsThinkingBudget = true
-    ),
-    GEMINI_2_0_FLASH(
-        modelId = "gemini-2.0-flash",
-        displayName = "Gemini 2.0 Flash",
-        description = "Stable low-latency multimodal fallback model",
+    GEMINI_3_6_FLASH(
+        modelId = "gemini-3.6-flash",
+        displayName = "Gemini 3.6 Flash",
+        description = "Fast, reliable transcription and note editing",
         defaultContextTokens = 1_048_576,
         defaultDailyQuotaTokens = 1_500_000L,
         supportsThinkingBudget = false
@@ -45,7 +37,7 @@ enum class GeminiModelOption(
 
     companion object {
         fun fromModelId(id: String): GeminiModelOption {
-            return entries.firstOrNull { it.modelId == id } ?: GEMINI_2_5_FLASH
+            return entries.firstOrNull { it.modelId == id } ?: GEMINI_4_HYDROGEN
         }
     }
 }
@@ -129,11 +121,11 @@ data class QuotaUsageState(
     val totalTokensToday: Long = 0L,
     val requestsToday: Int = 0,
     val lastResetPacificDay: Long = 0L,
-    val cachedModelContextLimit: Int = GeminiModelOption.GEMINI_2_5_FLASH.defaultContextTokens
+    val cachedModelContextLimit: Int = GeminiModelOption.GEMINI_4_HYDROGEN.defaultContextTokens
 )
 
 data class AppSettings(
-    val selectedModelId: String = GeminiModelOption.GEMINI_2_5_FLASH.modelId,
+    val selectedModelId: String = GeminiModelOption.GEMINI_4_HYDROGEN.modelId,
     val bubbleEnabled: Boolean = false,
     val bubbleSizeDp: Int = 54,
     val floatingContainerSizePercent: Int = 92,

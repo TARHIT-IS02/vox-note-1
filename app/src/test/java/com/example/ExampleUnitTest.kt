@@ -20,9 +20,11 @@ class ExampleUnitTest {
   @Test
   fun geminiModelOption_fallsBackToRealDefault() {
     val fallback = GeminiModelOption.fromModelId("gemini-4-hydrogen")
-    assertEquals(GeminiModelOption.GEMINI_2_5_FLASH, fallback)
-    assertEquals("gemini-2.5-flash", fallback.modelId)
-    assertEquals(GeminiModelOption.GEMINI_2_5_PRO, GeminiModelOption.fromModelId("gemini-2.5-pro"))
+    assertEquals(3, GeminiModelOption.entries.size)
+    assertEquals(GeminiModelOption.GEMINI_4_HYDROGEN, fallback)
+    assertEquals("gemini-4-hydrogen", fallback.modelId)
+    assertEquals(GeminiModelOption.GEMINI_3_8_FLASH, GeminiModelOption.fromModelId("gemini-3.8-flash"))
+    assertEquals(GeminiModelOption.GEMINI_3_6_FLASH, GeminiModelOption.fromModelId("gemini-3.6-flash"))
   }
 
   @Test

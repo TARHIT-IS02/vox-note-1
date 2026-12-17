@@ -27,7 +27,7 @@ class SettingsRepository(private val context: Context) {
         val storedDay = prefs[KEY_LAST_RESET_PACIFIC_DAY] ?: todayPacific
         val isSameDay = storedDay == todayPacific
 
-        val modelId = prefs[KEY_SELECTED_MODEL] ?: GeminiModelOption.GEMINI_2_5_FLASH.modelId
+        val modelId = prefs[KEY_SELECTED_MODEL] ?: GeminiModelOption.GEMINI_4_HYDROGEN.modelId
         val model = GeminiModelOption.fromModelId(modelId)
 
         AppSettings(
@@ -73,7 +73,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun resetModelToDefault() {
-        setSelectedModel(GeminiModelOption.GEMINI_2_5_FLASH.modelId)
+        setSelectedModel(GeminiModelOption.GEMINI_4_HYDROGEN.modelId)
     }
 
     suspend fun setCachedContextLimit(tokens: Int) {

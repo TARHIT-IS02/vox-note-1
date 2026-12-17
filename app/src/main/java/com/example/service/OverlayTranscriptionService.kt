@@ -136,6 +136,7 @@ class OverlayTranscriptionService :
     private var isBubbleExpanded by mutableStateOf(false)
     private var isPreviewVisible by mutableStateOf(false)
     private var isDraggingBubble by mutableStateOf(false)
+    private var isCloseTargetVisible by mutableStateOf(false)
     private var isHoveringCloseTarget by mutableStateOf(false)
 
     // Raw absolute screen X tracked during drag so docking is always pixel-accurate
@@ -223,13 +224,11 @@ class OverlayTranscriptionService :
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "VoxNote Live Session",
-                NotificationManager.IMPORTANCE_LOW
+                "VoxNote Floating Bubble",
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Keeps live Gemini transcription and floating overlay active"
-                setShowBadge(false)
-                setSound(null, null)
-                enableVibration(false)
+                description = "Shows the active VoxNote floating bubble and Stop control"
+                setShowBadge(true)
             }
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(channel)
@@ -258,17 +257,27 @@ class OverlayTranscriptionService :
             "Tap the bubble to open quick controls"
         }
 
+        val stopBubbleIntent = PendingIntent.getService(
+            this,
+            12,
+            Intent(this, OverlayTranscriptionService::class.java).apply {
+                action = ACTION_HIDE_BUBBLE
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_voxnote)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)
-            .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
 
         if (st.isRecording) {
-            val stopIntent = PendingIntent.getService(
+            val stopRecIntent = PendingIntent.getService(
                 this,
                 11,
                 Intent(this, OverlayTranscriptionService::class.java).apply {
@@ -276,17 +285,10 @@ class OverlayTranscriptionService :
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, "Stop", stopIntent)
+            builder.addAction(0, "Stop Rec", stopRecIntent)
+            builder.addAction(0, "Stop Bubble", stopBubbleIntent)
         } else {
-            val hideIntent = PendingIntent.getService(
-                this,
-                12,
-                Intent(this, OverlayTranscriptionService::class.java).apply {
-                    action = ACTION_HIDE_BUBBLE
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.addAction(0, "Hide", hideIntent)
+            builder.addAction(0, "Stop", stopBubbleIntent)
         }
 
         return builder.build()
@@ -320,7 +322,7 @@ class OverlayTranscriptionService :
         if (closeTargetView != null) return
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
-            (180 * screenMetrics().density).roundToInt(),
+            (210 * screenMetrics().density).roundToInt(),
             overlayWindowType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
@@ -336,7 +338,7 @@ class OverlayTranscriptionService :
             setViewTreeViewModelStoreOwner(this@OverlayTranscriptionService)
             setContent {
                 DragToCloseTarget(
-                    visible = isDraggingBubble,
+                    visible = isCloseTargetVisible,
                     hovering = isHoveringCloseTarget
                 )
             }
@@ -353,6 +355,7 @@ class OverlayTranscriptionService :
             runCatching { windowManager.removeView(v) }
         }
         closeTargetView = null
+        isCloseTargetVisible = false
         isHoveringCloseTarget = false
     }
 
@@ -387,6 +390,7 @@ class OverlayTranscriptionService :
                         isBubbleExpanded = false
                         isPreviewVisible = false
                         isDraggingBubble = true
+                        isCloseTargetVisible = false
                         isHoveringCloseTarget = false
 
                         val p = bubbleParams ?: return@DockedBubbleWithSidePanel
@@ -403,7 +407,6 @@ class OverlayTranscriptionService :
                         p.x = dragAbsX.roundToInt().coerceIn(0, (metrics.widthPixels - bSize).coerceAtLeast(0))
                         p.y = dragAbsY.roundToInt().coerceIn(minTopPx(), maxBottomPx(bSize))
                         runCatching { windowManager.updateViewLayout(this, p) }
-                        ensureCloseTargetAttached()
                     },
                     onDragDelta = { dx, dy ->
                         val p = bubbleParams ?: return@DockedBubbleWithSidePanel
@@ -417,8 +420,18 @@ class OverlayTranscriptionService :
 
                         val centerX = dragAbsX + bSize / 2f
                         val centerY = dragAbsY + bSize / 2f
-                        val inCloseZone = centerY >= m.heightPixels - (155f * m.density) &&
-                            kotlin.math.abs(centerX - m.widthPixels / 2f) <= (95f * m.density)
+                        // Show the bottom close gradient + X ONLY after dragging past the lower threshold
+                        val pastRevealThreshold = centerY >= m.heightPixels * 0.56f
+                        if (pastRevealThreshold) {
+                            ensureCloseTargetAttached()
+                            isCloseTargetVisible = true
+                        } else {
+                            isCloseTargetVisible = false
+                        }
+
+                        val inCloseZone = pastRevealThreshold &&
+                            centerY >= m.heightPixels - (200f * m.density) &&
+                            kotlin.math.abs(centerX - m.widthPixels / 2f) <= (105f * m.density)
 
                         if (inCloseZone && !isHoveringCloseTarget) {
                             container.transcriptionCoordinator.performHapticFeedback()
@@ -428,6 +441,7 @@ class OverlayTranscriptionService :
                     onDragEnd = {
                         val shouldDismiss = isHoveringCloseTarget
                         isDraggingBubble = false
+                        isCloseTargetVisible = false
                         isHoveringCloseTarget = false
                         removeCloseTarget()
 
@@ -578,36 +592,36 @@ class OverlayTranscriptionService :
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(210.dp)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                Color(0x7006070A),
-                                Color(0xD606070A)
+                                Color(0x8806070A),
+                                Color(0xE806070A)
                             )
                         )
                     )
-                    .padding(bottom = 34.dp),
+                    .padding(bottom = 52.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(if (hovering) 88.dp else 72.dp)
                         .graphicsLayer {
                             scaleX = targetScale
                             scaleY = targetScale
                         }
                         .clip(CircleShape)
                         .background(circleColor)
-                        .border(1.5.dp, borderColor, CircleShape),
+                        .border(2.dp, borderColor, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = "Drag here to close bubble",
                         tint = Color.White,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(if (hovering) 38.dp else 32.dp)
                     )
                 }
             }
@@ -1223,7 +1237,7 @@ class OverlayTranscriptionService :
 
     companion object {
         private const val TAG = "OverlayService"
-        private const val CHANNEL_ID = "voxnote_live_session"
+        private const val CHANNEL_ID = "voxnote_live_session_v2"
         private const val NOTIFICATION_ID = 4091
 
         const val ACTION_SHOW_BUBBLE = "com.example.action.SHOW_BUBBLE"

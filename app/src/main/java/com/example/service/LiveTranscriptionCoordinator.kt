@@ -40,7 +40,7 @@ data class LiveTranscriptionState(
     val committedText: String = "",
     val streamingDelta: String = "",
     val elapsedSeconds: Long = 0L,
-    val activeModelName: String = GeminiModelOption.GEMINI_2_5_FLASH.displayName,
+    val activeModelName: String = GeminiModelOption.GEMINI_4_HYDROGEN.displayName,
     val statusText: String = "Ready",
     val errorMessage: String? = null
 ) {
