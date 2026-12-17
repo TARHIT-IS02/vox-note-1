@@ -34,13 +34,17 @@ class TrashCleanupWorker(
         private const val UNIQUE_WORK_NAME = "voxnote_trash_auto_purge"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<TrashCleanupWorker>(12, TimeUnit.HOURS)
-                .build()
-            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
-                UNIQUE_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                request
-            )
+            try {
+                val request = PeriodicWorkRequestBuilder<TrashCleanupWorker>(12, TimeUnit.HOURS)
+                    .build()
+                WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                    UNIQUE_WORK_NAME,
+                    ExistingPeriodicWorkPolicy.KEEP,
+                    request
+                )
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "WorkManager is not initialized; skipping TrashCleanupWorker schedule", e)
+            }
         }
     }
 }
